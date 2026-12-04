@@ -1,0 +1,152 @@
+// ============================================================================
+// GARAGEOS Operational Intelligence & Recovery Engine DAX Measures
+// Target: Power BI Desktop / Power BI Service Semantic Model
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// 1. WORKSHOP PERFORMANCE & CORE OPERATIONAL MEASURES
+// ----------------------------------------------------------------------------
+
+[Total Active Jobs] = 
+CALCULATE(
+    COUNTROWS(FactJobs),
+    FactJobs[reported_state] IN { "scheduled", "in_progress", "paused" }
+)
+
+[Total Jobs Completed] = 
+CALCULATE(
+    COUNTROWS(FactJobs),
+    FactJobs[reported_state] = "completed"
+)
+
+[Average Job Duration Mins] = 
+AVERAGE(FactJobs[planned_duration_min])
+
+[On-Time Completion Rate %] = 
+VAR CompletedCount = CALCULATE(COUNTROWS(FactJobs), FactJobs[reported_state] = "completed")
+VAR OnTimeCount = CALCULATE(COUNTROWS(FactJobs), FactJobs[is_completed_on_time] = TRUE())
+RETURN
+IF(
+    CompletedCount > 0,
+    DIVIDE(OnTimeCount, CompletedCount, 0) * 100,
+    100.0
+)
+
+[Customer Promise Adherence %] = 
+VAR TotalPromises = COUNTROWS(FactCustomerCommitments)
+VAR Unbreached = CALCULATE(COUNTROWS(FactCustomerCommitments), FactCustomerCommitments[is_breached] = FALSE())
+RETURN
+IF(
+    TotalPromises > 0,
+    DIVIDE(Unbreached, TotalPromises, 0) * 100,
+    100.0
+)
+
+[Total Available Bay Minutes] = 
+// 5 active bays * 11 operational hours (660 mins) per day
+DISTINCTCOUNT(DimBay[bay_key]) * 660 * DISTINCTCOUNT(DimDate[date_key])
+
+[Total Occupied Bay Minutes] = 
+SUM(FactScheduleAssignments[planned_duration_min])
+
+[Bay Utilisation %] = 
+DIVIDE([Total Occupied Bay Minutes], [Total Available Bay Minutes], 0) * 100
+
+[Total Scheduled Work Minutes] = 
+SUM(FactTechnicianActivity[scheduled_minutes])
+
+[Total Available Shift Minutes] = 
+SUM(FactTechnicianActivity[available_shift_minutes])
+
+[Technician Utilisation %] = 
+DIVIDE([Total Scheduled Work Minutes], [Total Available Shift Minutes], 0) * 100
+
+[Total Technician Idle Minutes] = 
+SUM(FactTechnicianActivity[idle_minutes])
+
+[Total Service Revenue INR] = 
+SUM(FactJobs[cost_inr])
+
+
+// ----------------------------------------------------------------------------
+// 2. DISRUPTION INTELLIGENCE MEASURES
+// ----------------------------------------------------------------------------
+
+[Total Disruptions Logged] = 
+COUNTROWS(FactDisruptions)
+
+[Average Recovery Execution Time Sec] = 
+AVERAGE(FactDisruptions[recovery_execution_time_seconds])
+
+[Customer Commitments at Risk] = 
+CALCULATE(
+    COUNTROWS(FactCustomerCommitments),
+    FactCustomerCommitments[is_breached] = TRUE()
+)
+
+[Estimated Parts Delay Minutes] = 
+SUM(FactPartsDelays[estimated_supplier_delay_min])
+
+[Part Shortages Count] = 
+CALCULATE(
+    COUNTROWS(FactPartsDelays),
+    FactPartsDelays[is_part_shortage] = TRUE()
+)
+
+
+// ----------------------------------------------------------------------------
+// 3. AI OPTIMISATION & SOLVER PERFORMANCE MEASURES
+// ----------------------------------------------------------------------------
+
+[Total Optimisation Runs] = 
+COUNTROWS(FactOptimisationRuns)
+
+[Optimal Solver Solution Rate %] = 
+VAR OptimalRuns = CALCULATE(COUNTROWS(FactOptimisationRuns), FactOptimisationRuns[solver_status] = "OPTIMAL")
+VAR TotalRuns = COUNTROWS(FactOptimisationRuns)
+RETURN
+DIVIDE(OptimalRuns, TotalRuns, 0) * 100
+
+[Average Schedule Stability Score] = 
+AVERAGE(FactOptimisationRuns[stability_score])
+
+[Schedule Churn Metric] = 
+// Invariant: Stability score 100 => Churn 0. Score 85 => Churn 15.
+100.0 - [Average Schedule Stability Score]
+
+[Total Unavoidable Schedule Delay Mins] = 
+SUM(FactOptimisationRuns[total_delay_min])
+
+[Avoided Customer SLA Penalties INR] = 
+CALCULATE(
+    SUM(FactCustomerCommitments[sla_penalty_inr]),
+    FactCustomerCommitments[is_breached] = FALSE()
+)
+
+[Standard vs Stability-Aware Churn Ratio] = 
+// Measures churn reduction achieved by Stability-Aware objective
+VAR StdChurn = 25.0 // Historical standard unweighted baseline
+VAR StabChurn = [Schedule Churn Metric]
+RETURN
+DIVIDE(StdChurn - StabChurn, StdChurn, 0) * 100
+
+
+// ----------------------------------------------------------------------------
+// 4. TECHNICIAN & RESOURCE PRODUCTIVITY MEASURES
+// ----------------------------------------------------------------------------
+
+[Jobs Completed per Technician] = 
+DIVIDE(
+    [Total Jobs Completed],
+    DISTINCTCOUNT(FactTechnicianActivity[technician_key]),
+    0
+)
+
+[Average Technician Idle Time Mins] = 
+AVERAGE(FactTechnicianActivity[idle_minutes])
+
+[Specialist Certified Jobs Count] = 
+CALCULATE(
+    COUNTROWS(FactJobs),
+    FactJobs[job_type_key] IN { "ev_diagnostics", "transmission_overhaul" }
+)

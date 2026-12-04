@@ -1,0 +1,74 @@
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap');
+
+:root {
+  --paper-bg: #f4f4f0;
+  --obsidian-ink: #0a0a0a;
+  --muted-ink: #525252;
+  --hairline: rgba(10, 10, 10, 0.12);
+}
+
+body {
+  background-color: var(--paper-bg);
+  color: var(--obsidian-ink);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Old-school architectural paper dot-grid background */
+.paper-grid {
+  background-color: #f4f4f0;
+  background-image: radial-gradient(rgba(10, 10, 10, 0.11) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Frosted white glass card */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(10, 10, 10, 0.12);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Frosted obsidian glass card */
+.glass-obsidian {
+  background: rgba(10, 10, 10, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fafafa;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #ecece7; }
+::-webkit-scrollbar-thumb { background: #a3a39e; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #525252; }
+
+/* Badge & legacy helpers kept safe for existing subpages */
+.badge {
+  @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full border;
+}
+.card {
+  @apply bg-slate-900 border border-slate-800 rounded-xl;
+}
+.metric-tile {
+  @apply card p-4 flex flex-col gap-1;
+}
+.status-dot {
+  @apply inline-block w-2 h-2 rounded-full;
+}

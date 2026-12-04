@@ -1,0 +1,88 @@
+// ============================================================================
+// GARAGEOS Power Query M Connection Scripts
+// Connect Power BI Desktop to PostgreSQL Analytical Schema or REST Data Service
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// OPTION A: DIRECT POSTGRESQL DATABASE CONNECTION (Recommended for DirectQuery)
+// ----------------------------------------------------------------------------
+
+// In Power BI Desktop: Home -> Get Data -> PostgreSQL database
+// Server: localhost:5432
+// Database: garageos
+
+let
+    Source = PostgreSQL.Database("localhost:5432", "garageos"),
+    analytics_Schema = Source{[Schema="analytics"]}[Data],
+    
+    // Fact Tables
+    FactJobs = analytics_Schema{[Name="fact_jobs"]}[Data],
+    FactScheduleAssignments = analytics_Schema{[Name="fact_schedule_assignments"]}[Data],
+    FactDisruptions = analytics_Schema{[Name="fact_disruptions"]}[Data],
+    FactOptimisationRuns = analytics_Schema{[Name="fact_optimisation_runs"]}[Data],
+    FactTechnicianActivity = analytics_Schema{[Name="fact_technician_activity"]}[Data],
+    FactPartsDelays = analytics_Schema{[Name="fact_parts_delays"]}[Data],
+    FactCustomerCommitments = analytics_Schema{[Name="fact_customer_commitments"]}[Data],
+    
+    // Dimension Tables
+    DimDate = analytics_Schema{[Name="dim_date"]}[Data],
+    DimTime = analytics_Schema{[Name="dim_time"]}[Data],
+    DimWorkshop = analytics_Schema{[Name="dim_workshop"]}[Data],
+    DimTechnician = analytics_Schema{[Name="dim_technician"]}[Data],
+    DimBay = analytics_Schema{[Name="dim_bay"]}[Data],
+    DimJobType = analytics_Schema{[Name="dim_job_type"]}[Data],
+    DimPart = analytics_Schema{[Name="dim_part"]}[Data],
+    DimDisruptionType = analytics_Schema{[Name="dim_disruption_type"]}[Data],
+    DimAutonomyLevel = analytics_Schema{[Name="dim_autonomy_level"]}[Data]
+in
+    FactJobs
+
+
+// ----------------------------------------------------------------------------
+// OPTION B: REST API INGESTION VIA FASTAPI (Ideal for Cloud / Zero-Postgres Setup)
+// ----------------------------------------------------------------------------
+
+// 1. FactJobs Query (Web API)
+let
+    Source = Json.Document(Web.Contents("http://localhost:8000/api/v1/analytics/facts/jobs")),
+    #"Converted to Table" = Table.FromList(Source, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+    #"Expanded Column1" = Table.ExpandRecordColumn(#"Converted to Table", "Column1", 
+        {"job_key", "job_id", "workshop_key", "job_type_key", "job_code", "title", "priority", 
+         "planned_duration_min", "cost_inr", "is_walk_in", "planned_state", "reported_state", 
+         "customer_promised_at", "predicted_delivery_at", "sla_delay_minutes", "is_sla_breached", 
+         "sla_penalty_inr", "is_completed_on_time", "created_at"})
+in
+    #"Expanded Column1"
+
+// 2. FactDisruptions Query (Web API)
+let
+    Source = Json.Document(Web.Contents("http://localhost:8000/api/v1/analytics/facts/disruptions")),
+    #"Converted to Table" = Table.FromList(Source, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+    #"Expanded Column1" = Table.ExpandRecordColumn(#"Converted to Table", "Column1", 
+        {"disruption_key", "event_id", "workshop_key", "disruption_type_key", "date_key", 
+         "source_channel", "raw_text", "validation_status", "status", "extraction_confidence", 
+         "base_version_id", "resulting_version_id", "recovery_execution_time_seconds", "created_at"})
+in
+    #"Expanded Column1"
+
+// 3. FactOptimisationRuns Query (Web API)
+let
+    Source = Json.Document(Web.Contents("http://localhost:8000/api/v1/analytics/facts/optimisation-runs")),
+    #"Converted to Table" = Table.FromList(Source, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+    #"Expanded Column1" = Table.ExpandRecordColumn(#"Converted to Table", "Column1", 
+        {"run_key", "schedule_version_id", "workshop_key", "version_number", "parent_version_id", 
+         "trigger_event_id", "trigger_event_type", "label", "version_status", "is_active", 
+         "solver_status", "stability_score", "total_delay_min", "created_by", "created_at"})
+in
+    #"Expanded Column1"
+
+// 4. FactCustomerCommitments Query (Web API)
+let
+    Source = Json.Document(Web.Contents("http://localhost:8000/api/v1/analytics/facts/customer-commitments")),
+    #"Converted to Table" = Table.FromList(Source, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+    #"Expanded Column1" = Table.ExpandRecordColumn(#"Converted to Table", "Column1", 
+        {"commitment_key", "customer_id", "customer_name", "customer_phone", "job_id", 
+         "job_code", "workshop_key", "promised_at", "estimated_delivery_at", "delay_minutes", 
+         "is_breached", "sla_penalty_inr", "commitment_status"})
+in
+    #"Expanded Column1"
